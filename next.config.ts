@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   // .next/standalone so the runtime stage carries no npm install and no dev
   // toolchain, just node and the files this app actually reaches.
   output: "standalone",
+  // Where uploads go (lib/storage.ts): Netlify sets NETLIFY while it builds.
+  env: { RTS_FILES: process.env.NETLIFY === "true" ? "netlify" : "disk" },
   // Nothing in this app renders next/image (grep: zero imports), so sharp and
   // its 44 MB of platform binaries are dead weight in the runtime image. The
   // server only require()s sharp to optimize an image, which never happens
