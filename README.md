@@ -125,6 +125,8 @@ inline SVGs — there are no font or icon files to install.
   (read-only month grid / 390px agenda: releases + the weekly clinic marker
   from `clinic_day`/`clinic_time`, plus the "Book a 1:1 on Google Meet"
   link-out), `/app/account` (change own password), module and watch pages.
+  `/app/guide/[slug]/[file]` serves the study guides kept in `guides/`
+  (SPEC §15.7 #28); a content correction is an edit to `guides/chemistry/unit-N.js`.
   The M11/M12 rebuild retired `/app/courses`, `/app/assignments`,
   `/app/sessions` and `/app/calendar`; they redirect (SPEC §15.7 #24).
 - `lib/messages.ts` — the only reader/writer of `messages`; every function
