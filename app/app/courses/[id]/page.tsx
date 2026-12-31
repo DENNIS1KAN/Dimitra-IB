@@ -94,7 +94,7 @@ export default async function StudentCoursePage({ params }: { params: Promise<{ 
   return (
     <main style={{ maxWidth: 860, margin: "0 auto", width: "100%" }}>
       <div style={{ padding: "16px 16px 32px", display: "flex", flexDirection: "column", gap: 14 }}>
-        <BackLink href="/app" label="My courses" />
+        <BackLink href="/app/courses" label="Weekly lessons" />
         <div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
             <h1
