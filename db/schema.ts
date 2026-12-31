@@ -4,8 +4,10 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -16,7 +18,7 @@ import {
 // Phase 2 tables from SPEC §15.3 (enrollments, messages, settings).
 
 export const roleEnum = pgEnum("role", ["admin", "student"]);
-export const levelEnum = pgEnum("level", ["HL", "SL"]);
+export const levelEnum = pgEnum("level", ["HL", "SL", "IGCSE"]);
 export const materialTypeEnum = pgEnum("material_type", [
   "video",
   "slides",
@@ -139,6 +141,22 @@ export const submissions = pgTable(
       .defaultNow(),
   },
   (t) => [uniqueIndex("submissions_student_module_unique").on(t.studentId, t.moduleId)],
+);
+
+// Study guide progress (SPEC §15.7 #29): one row per person and subject. `data`
+// is the guide's own map of question id -> answer state, merged key by key so
+// two devices never overwrite each other (lib/guide-progress.ts).
+export const guideProgress = pgTable(
+  "guide_progress",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    subject: text("subject").notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.subject] })],
 );
 
 // Write-only in V1 (SPEC §6): captured from day one, read by nothing.
