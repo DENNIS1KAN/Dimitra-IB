@@ -629,6 +629,7 @@ function DetailsTab({ course }: { course: CourseData }) {
         <label className="lmn-field" style={{ width: 110 }}>
           <span className="lmn-field-label">Level</span>
           <select className="lmn-input" name="level" defaultValue={cohort.level}>
+            <option value="IGCSE">IGCSE</option>
             <option value="HL">HL</option>
             <option value="SL">SL</option>
           </select>

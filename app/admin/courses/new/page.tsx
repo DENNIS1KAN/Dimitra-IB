@@ -45,7 +45,8 @@ export default async function NewCoursePage({
         <div style={{ display: "flex", gap: 10 }}>
           <label className="lmn-field" style={{ flex: 1 }}>
             <span className="lmn-field-label">Level</span>
-            <select className="lmn-input" name="level" defaultValue="HL">
+            <select className="lmn-input" name="level" defaultValue="IGCSE">
+              <option value="IGCSE">IGCSE</option>
               <option value="HL">HL</option>
               <option value="SL">SL</option>
             </select>
