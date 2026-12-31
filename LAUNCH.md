@@ -4,6 +4,15 @@ Formerly the working title Lumen; renamed 2026-08-24 (SPEC §15.7 #20).
 
 What stands between the repository at HEAD and real students. Split by owner; each line is done when the person can tick it without asking the other.
 
+**Where it stands (2026-12-31, SPEC §15.7 #29):** the product is the two IGCSE study guides, Chemistry and Biology. Nobody but Dimosthenis and Dimitra has access. Next step: the joint review of UX, UI and content. The weekly-course items below matter only if weekly courses are used.
+
+## Review before any student
+
+- [ ] Dimitra reads each unit and records her corrections (voice notes are fine; quote the exercise label, such as "2d, exercise 4"). Chemistry 4 units, Biology 5 units.
+- [ ] The corrections go into `guides/<subject>/unit-N.js`, then the "draft" wording comes off.
+- [ ] Both walk the student side on a phone and the tutor side on a laptop.
+- [ ] On the live server create two tutor accounts (`scripts/create-admin.mjs`, DEPLOY.md), never the demo ones.
+
 ## Developer
 
 **Video and files (SPEC §15.7 #25)**
@@ -36,8 +45,9 @@ There is no media vendor. Uploads land on the server's own disk under `storage/`
 
 **Landing page** (`/`)
 - [ ] A photo to replace the initials avatar.
-- [ ] The real contact email (currently a placeholder `mailto:`).
-- [ ] Confirm every credential claim on the page is accurate as written (degree, years, examiner role, results). They are factual statements on a public page.
+- [ ] A contact email (`CONTACT_EMAIL` in `lib/brand.ts`). Until there is one the page shows no contact button.
+- [ ] Her real degree, experience and results. The mockup's claims were unconfirmed, so they are not on the page.
+- [ ] Decide when search engines may list the site (`robots` in `app/layout.tsx`).
 
 **Content**
 - [ ] Record and upload **weeks 1 to 2** for each course (2 to 4 videos of 10 to 15 minutes each, slides PDF, exercises PDF, solutions PDF), with release days set, so the first two weeks are ready before anyone signs in.
@@ -46,7 +56,7 @@ There is no media vendor. Uploads land on the server's own disk under `storage/`
 
 **Pilot**
 - [ ] Pick **two or three canary students**, create their accounts, hand them their username and password in person, and run a **one-week pilot**: they log in, watch, submit, message; you approve, reply, and check the progress matrix.
-- [ ] Only then migrate everyone else (create accounts + enrollments; pause anyone who has not paid).
+- [ ] Only then migrate everyone else (create accounts).
 
 ## Both
 - [ ] Agree the support path: students message in-app first; WhatsApp stays the fallback.

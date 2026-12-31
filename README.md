@@ -2,10 +2,15 @@
 
 **by Anglou Dimitra** · formerly the working title Lumen; renamed 2026-08-24 (SPEC §15.7 #20).
 
-A private learning platform for one IB tutor. Students get weekly
-pre-recorded modules (videos, slides, exercises); worked solutions unlock
-only after they submit an attempt; access mirrors offline PayPal payments
-through one active/paused toggle per student plus per-module release dates.
+A private study platform for one tutor. A student logs in, picks **Chemistry**
+or **Biology** (Edexcel IGCSE), picks a unit and has everything: theory,
+figures to play with, exercises that explain every mistake, key words, a
+summary sheet, a unit test and an exercise bank. Progress follows the student
+to any device, and the tutor sees it topic by topic (SPEC §15.7 #29).
+
+Weekly courses (videos, slides, exercises, worked solutions that unlock after
+an attempt) are an optional extra per student. One active/paused switch per
+student controls access to everything.
 
 - **SPEC.md** — authoritative for scope and behavior (the three gating rules
   in §5 are the entire business logic).
@@ -28,6 +33,8 @@ That's the whole setup: with no `DATABASE_URL` configured, `npm run dev`
 boots an **embedded Postgres** (PGlite, persisted in `./pgdata-lite`),
 migrates it, and seeds the demo data automatically. No Docker, no `.env`.
 
+> `.npmrc` matters: without it npm 10.9 crashes on a clean install.
+>
 > `package.json` pins exact versions (no lockfile in the repo — it couldn't
 > travel this workspace's API-based push path); `npm install` regenerates a
 > local `package-lock.json` on first run.
@@ -56,7 +63,9 @@ The embedded database is dev-only — production requires `DATABASE_URL`
 
 | Account | Username | Password | State |
 |---|---|---|---|
-| Admin (tutor) | `dimitra` | `success123` | full admin panel; one pending join request to approve |
+| Tutor | `dimitra` | `success123` | full tutor side; one pending join request to approve |
+| Tutor | `dimosthenis` | `success123` | the same rights, second account |
+| Student | `maria` | `success123` | **the usual student**: both subjects started, no weekly course |
 | Student | `nikos` | `success123` | Chemistry HL (active), week 5 submitted; has **asked to join** Chemistry SL |
 | Student | `eleni` | `success123` | Chemistry HL **and** SL (two courses); week 5 not submitted yet |
 | Student | `petros` | `success123` | **paused** globally → sees the Rule 3 screen |
@@ -70,9 +79,9 @@ Optional extra:
 node scripts/make-seed-videos.mjs /path/to/chromium
 ```
 
-Without it the player shows a friendly "still processing" note. Type is
-Plus Jakarta Sans via a stylesheet link (system fallback offline); icons are
-inline SVGs — there are no font or icon files to install.
+Without it the player shows a friendly "still processing" note. The typeface
+is vendored in `assets/fonts/` and icons are inline SVGs, so there is nothing
+else to install.
 
 > Keep the checkout **outside iCloud-synced folders** (Desktop/Documents with
 > "Optimize Mac Storage"): evicted `node_modules` and `pgdata-lite` files stall
@@ -119,22 +128,30 @@ inline SVGs — there are no font or icon files to install.
 - `lib/stamp.ts` — every student PDF download gets "Prepared for {name} ·
   {email}" stamped on each page (pdf-lib).
 - `app/app/*` — student screens (mobile-first, 390px-checked, per DESIGN.md):
-  `/app` My courses (one card per enrollment + the catalog with "Ask to
-  join"), `/app/courses/[id]` (the weekly note + that course's week rail),
+  `/app` Learn (one Continue card + one card per subject), `/app/courses`
+  the weekly courses (one card per enrollment + the catalog with "Ask to
+  join"; in the nav only when there is one), `/app/courses/[id]` (the weekly note + that course's week rail),
   `/app/messages` (one thread with Dimitra, polling refresh), `/app/schedule`
   (read-only month grid / 390px agenda: releases + the weekly clinic marker
   from `clinic_day`/`clinic_time`, plus the "Book a 1:1 on Google Meet"
   link-out), `/app/account` (change own password), module and watch pages.
-  `/app/guide/[slug]/[file]` serves the study guides kept in `guides/`
-  (SPEC §15.7 #28); a content correction is an edit to `guides/chemistry/unit-N.js`.
-  The M11/M12 rebuild retired `/app/courses`, `/app/assignments`,
-  `/app/sessions` and `/app/calendar`; they redirect (SPEC §15.7 #24).
+  `/app/guide/[slug]/[file]` serves the study guides kept in `guides/`.
+  `/app/assignments`, `/app/sessions` and `/app/calendar` are retired and
+  redirect (SPEC §15.7 #24).
+- `guides/` — the teaching content: `guides/chemistry` and `guides/biology` on
+  the shared engine in `guides/shared`. Plain browser scripts, no build step.
+  **A content correction is an edit to `guides/<subject>/unit-N.js`**;
+  [guides/README.md](guides/README.md) explains the shapes.
+- `lib/guides.ts` / `lib/guide-progress.ts` / `POST /api/guide-progress` — who
+  may open a guide (any active account), and what each student has done.
+  Progress is one JSON row per student and subject, merged key by key.
 - `lib/messages.ts` — the only reader/writer of `messages`; every function
   takes the acting user and derives the thread from it (a forged student id
   in a POST is ignored — tested), so student A can never read or write B's
   thread. Body rule: trimmed, non-empty, ≤ 4000 characters.
-- `app/admin/*` — `/admin` is the course home (the "Needs you" strip + course
-  cards); `/admin/courses/[id]` has the Modules / Students / Progress /
+- `app/admin/*` — `/admin` is home (the "Needs you" strip, the study guides,
+  how every student is getting on, the weekly courses);
+  `/admin/guides/[studentId]` is one student's report, topic by topic; `/admin/courses/[id]` has the Modules / Students / Progress /
   Details tabs; the week editor at `/admin/courses/[id]/weeks/[moduleId]` has
   the four slots (Videos take uploads *or* a pasted link, Slides / Exercises /
   Solutions take one PDF with Replace), the "Ready for Monday?" checklist and
@@ -151,10 +168,11 @@ inline SVGs — there are no font or icon files to install.
 
 - Replace the initials avatar on `/` with Dimitra's photo (SPEC §7: "tutor
   bio + photo — she is the brand").
-- Set the real contact email on the landing page (currently a placeholder
-  `mailto:hello@example.com`).
-- Confirm the credential claims on the landing page with Dimitra — they come
-  from the approved mockups, but they are factual statements on a public page.
+- Give the landing page a contact email: `CONTACT_EMAIL` in `lib/brand.ts`.
+  While it is null the page shows no contact button.
+- Dimitra's degree, experience and results are not on the landing page. The
+  mockup's claims were never confirmed; add the real ones.
+- Remove `robots: noindex` in `app/layout.tsx` when the site should be found.
 - The product name is settled: "Road to Success by Anglou Dimitra" (SPEC
   §15.7 #20). The **domain** is the one identity item still open.
 - Set `APP_TIMEZONE` if the tutor ever works outside Europe/Athens — all
@@ -197,6 +215,7 @@ SPEC.md  DESIGN.md  CLAUDE.md      # the three sources of truth
 LAUNCH.md  PROJECT_REPORT.md       # launch checklist · full technical report
 design/                            # approved mockup sources (see design/README.md)
 db/                                # schema, migrations, seed
+guides/                            # the study guides: content + shared engine
 lib/                               # gating, auth, storage, video, stamping
 app/                               # routes: / (landing), /login,
                                    #   /app (student), /admin (tutor), /api/*
