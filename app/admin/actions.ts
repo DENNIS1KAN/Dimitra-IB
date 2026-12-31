@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { cohorts, enrollments, materials, modules, users } from "@/db/schema";
+import { cohorts, enrollments, levelEnum, materials, modules, users } from "@/db/schema";
 import { requireAdmin } from "@/lib/admin";
 import { hashPassword, isAcceptablePassword } from "@/lib/password";
 import { storage } from "@/lib/storage";
@@ -39,11 +39,13 @@ async function weekPath(moduleId: string): Promise<string> {
 // ---------------------------------------------------------------------------
 // Cohorts
 
+const parseLevel = (v: FormDataEntryValue | null) => levelEnum.enumValues.find((l) => l === v);
+
 export async function createCohort(formData: FormData) {
   await requireAdmin();
   const name = String(formData.get("name") ?? "").trim();
   const subject = String(formData.get("subject") ?? "").trim();
-  const level = String(formData.get("level") ?? "HL") as "HL" | "SL";
+  const level = parseLevel(formData.get("level")) ?? "IGCSE";
   const examYear = Number(formData.get("examYear") ?? new Date().getFullYear() + 2);
   if (!name || !subject) redirect("/admin/courses/new?error=cohort");
   const [created] = await db
@@ -61,7 +63,7 @@ export async function updateCohort(formData: FormData) {
   const blurb = String(formData.get("blurb") ?? "").trim() || null;
   const isListed = formData.get("isListed") === "on";
   const subject = String(formData.get("subject") ?? "").trim();
-  const level = String(formData.get("level") ?? "") as "HL" | "SL";
+  const level = parseLevel(formData.get("level"));
   const examYear = Number(formData.get("examYear") ?? 0);
   if (isUuid(id)) {
     await db
@@ -70,7 +72,7 @@ export async function updateCohort(formData: FormData) {
         blurb,
         isListed,
         ...(subject ? { subject } : {}),
-        ...(level === "HL" || level === "SL" ? { level } : {}),
+        ...(level ? { level } : {}),
         ...(Number.isInteger(examYear) && examYear > 2000 ? { examYear } : {}),
       })
       .where(eq(cohorts.id, id));
@@ -171,20 +173,22 @@ export async function createStudent(formData: FormData) {
     .toLowerCase();
   const password = String(formData.get("password") ?? "");
   const cohortId = String(formData.get("cohortId") ?? "");
-  if (!username || !email || !cohortId) redirect(withParam(back, "error=student"));
+  if (!username || !email) redirect(withParam(back, "error=student"));
   if (!isAcceptablePassword(password)) redirect(withParam(back, "error=password-short"));
 
   try {
-    // The cohort picked at creation becomes the student's first ACTIVE
-    // enrollment (SPEC §15.5); user + enrollment land together or not at all.
+    // Study guides need no enrollment (SPEC §15.7 #29). If a weekly course was
+    // picked, user + ACTIVE enrollment land together or not at all (§15.5).
     await db.transaction(async (tx) => {
       const [created] = await tx
         .insert(users)
         .values({ role: "student", name, username, passwordHash: hashPassword(password), email })
         .returning({ id: users.id });
-      await tx
-        .insert(enrollments)
-        .values({ studentId: created.id, cohortId, status: "active", decidedAt: new Date() });
+      if (isUuid(cohortId)) {
+        await tx
+          .insert(enrollments)
+          .values({ studentId: created.id, cohortId, status: "active", decidedAt: new Date() });
+      }
     });
   } catch (err) {
     // Unique indexes on username and email are the truth; a duplicate (or a
@@ -211,7 +215,7 @@ export async function resetStudentPassword(formData: FormData) {
   redirect(withParam(back, "ok=password-set"));
 }
 
-/** Lever 1 (SPEC §5): the active flag mirrors PayPal reality. */
+/** Lever 1 (SPEC §5): the active flag switches a student's whole access on or off. */
 export async function toggleStudentActive(formData: FormData) {
   await requireAdmin();
   const studentId = String(formData.get("studentId") ?? "");
