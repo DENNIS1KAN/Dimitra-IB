@@ -1,17 +1,27 @@
 import Link from "next/link";
-import { Badge, Button } from "@/components/rts/core";
+import { Badge, Button, Icon } from "@/components/rts/core";
+import { desc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { users } from "@/db/schema";
 import { adminHome } from "@/lib/admin-queries";
 import { requireAdmin } from "@/lib/admin";
 import { formatDay } from "@/lib/format";
 import { nudgeLine } from "@/lib/content";
+import { progressByUser } from "@/lib/guide-progress";
+import { allGuides, guideUrl } from "@/lib/guides";
 import { approveRequest, declineRequest } from "./actions";
 
-// /admin, the home (SPEC §15.7 #23): the "Needs you" strip, rendered only
-// when something truly needs her, then one card per course. Two clicks to
-// anywhere: open the course, open the week.
+// /admin, the home (SPEC §15.7 #23, #29): the "Needs you" strip, rendered only
+// when something truly needs her, then the study guides, how each student is
+// getting on, and one card per weekly course.
 export default async function AdminHome() {
   await requireAdmin();
-  const { courses, needs } = await adminHome();
+  const [{ courses, needs }, progress, students] = await Promise.all([
+    adminHome(),
+    progressByUser(),
+    db.select().from(users).where(eq(users.role, "student")).orderBy(desc(users.lastSeenAt)),
+  ]);
+  const guides = allGuides();
 
   const strip: React.ReactNode[] = [];
 
@@ -20,7 +30,7 @@ export default async function AdminHome() {
       <AttentionRow
         key={`req-${enrollment.id}`}
         title={`${student.name} asked to join ${cohort.name}`}
-        body={`Requested ${formatDay(enrollment.requestedAt)}. Approve once the PayPal is in.`}
+        body={`Requested ${formatDay(enrollment.requestedAt)}. Approve to open the course for them.`}
         actions={
           <>
             <form action={approveRequest}>
@@ -93,20 +103,76 @@ export default async function AdminHome() {
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+    <div className="rts-admin">
       {strip.length > 0 && <div>{strip}</div>}
 
-      <h1
-        style={{
-          margin: strip.length > 0 ? "6px 0 0" : 0,
-          fontSize: "var(--text-heading-sm)",
-          fontWeight: 800,
-          letterSpacing: "var(--tracking-heading-sm)",
-        }}
-      >
-        Courses
-      </h1>
+      <section>
+        <h1>Study guides</h1>
+        <div className="rts-guides">
+          {guides.map((g) => (
+            <a key={g.slug} href={guideUrl(g.slug)} className={`is-${g.slug}`}>
+              <span>
+                <b>{g.title}</b>
+                {g.level}, {g.units.length} units, {g.topics} topics, {g.questions} questions
+              </span>
+              <Icon name="arrow_right" size={22} strokeWidth={2.4} />
+            </a>
+          ))}
+        </div>
+      </section>
 
+      <section>
+        <h2>How students are getting on</h2>
+        {students.length === 0 ? (
+          <p className="rts-empty">
+            No student accounts yet. <Link href="/admin/students?open=new">Create the first one</Link>{" "}
+            when you are ready.
+          </p>
+        ) : (
+          <div className="rts-tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  {guides.map((g) => (
+                    <th key={g.slug}>{g.title}</th>
+                  ))}
+                  <th>To go over</th>
+                  <th>Last seen</th>
+                </tr>
+              </thead>
+              <tbody>
+                {students.map((s) => {
+                  const mine = progress.get(s.id);
+                  const wrong = mine?.reduce((n, p) => n + p.wrong, 0) ?? 0;
+                  return (
+                    <tr key={s.id}>
+                      <td>
+                        <Link href={`/admin/guides/${s.id}`} style={{ fontWeight: 700 }}>
+                          {s.name}
+                        </Link>
+                      </td>
+                      {guides.map((g) => {
+                        const p = mine?.find((x) => x.subject.slug === g.slug);
+                        return (
+                          <td key={g.slug}>
+                            {p?.done ? `${p.done} of ${p.total}` : "Not started"}
+                          </td>
+                        );
+                      })}
+                      <td>{wrong ? `${wrong} exercise${wrong === 1 ? "" : "s"}` : ""}</td>
+                      <td>{s.lastSeenAt ? formatDay(s.lastSeenAt) : "Never"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section>
+        <h2>Weekly courses</h2>
       <div
         style={{
           display: "grid",
@@ -196,6 +262,7 @@ export default async function AdminHome() {
           New course
         </Link>
       </div>
+      </section>
     </div>
   );
 }

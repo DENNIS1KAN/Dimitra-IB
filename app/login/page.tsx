@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { Button, Wordmark } from "@/components/rts/core";
 import { Input } from "@/components/rts/forms";
-import { TUTOR_NAME } from "@/lib/brand";
+import { BRAND_SCOPE, TUTOR_NAME } from "@/lib/brand";
 import { getSessionUser } from "@/lib/auth";
 import { signIn } from "./actions";
 
@@ -33,10 +33,10 @@ export default async function LoginPage({
             letterSpacing: "var(--tracking-subheading)",
             lineHeight: 1.4,
             color: "var(--text-secondary)",
-            maxWidth: 280,
+            maxWidth: 320,
           }}
         >
-          Private IB tutoring
+          {BRAND_SCOPE}
           <br />
           with {TUTOR_NAME}
         </p>
@@ -83,7 +83,7 @@ export default async function LoginPage({
             color: "var(--text-tertiary)",
           }}
         >
-          Accounts are created by Dimitra. Ask her for your credentials
+          Dimitra creates every account. Forgot your password? Ask her for a new one.
         </p>
       </form>
     </main>

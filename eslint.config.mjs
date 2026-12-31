@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Reference exports of the approved mockups — not app code (see DESIGN.md).
     "design/**",
+    // Study guides: plain browser scripts served as they are (SPEC §15.7 #28).
+    "guides/**",
   ]),
 ]);
 

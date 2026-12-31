@@ -23,12 +23,12 @@ import type { PasswordFormState } from "@/components/app/password-form";
 export async function requestToJoin(formData: FormData) {
   const user = await requireStudent();
   const cohortId = String(formData.get("cohortId") ?? "");
-  if (!isUuid(cohortId)) redirect("/app");
+  if (!isUuid(cohortId)) redirect("/app/courses");
   const [cohort] = await db
     .select()
     .from(cohorts)
     .where(and(eq(cohorts.id, cohortId), eq(cohorts.isListed, true)));
-  if (!cohort) redirect("/app");
+  if (!cohort) redirect("/app/courses");
 
   const [existing] = await db
     .select()
@@ -49,8 +49,8 @@ export async function requestToJoin(formData: FormData) {
       .set({ status: "requested", requestedAt: new Date(), decidedAt: null })
       .where(eq(enrollments.id, existing.id));
   }
-  revalidatePath("/app");
-  redirect("/app?ok=requested");
+  revalidatePath("/app/courses");
+  redirect("/app/courses?ok=requested");
 }
 
 /**

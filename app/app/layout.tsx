@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { StudentNav } from "@/components/app/student-nav";
+import { NavLinks } from "@/components/app/nav-links";
 import { Avatar, IconButton, Wordmark } from "@/components/rts/core";
 import { LockPanel } from "@/components/rts/learning";
 import { getSessionUser } from "@/lib/auth";
 import { signOut } from "@/lib/auth-actions";
 import { initials } from "@/lib/format";
 import { unreadForStudent } from "@/lib/messages";
+import { studentNavItems } from "@/lib/nav";
 
 // Student shell. Rule 3 lives here: a paused student sees only the friendly
 // full-screen state (no module list, no content) on every /app route.
@@ -38,7 +39,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  const unread = (await unreadForStudent(user.id)) > 0;
+  const [unreadCount, items] = await Promise.all([unreadForStudent(user.id), studentNavItems(user)]);
+  const unread = unreadCount > 0;
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -49,7 +51,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           <Link href="/app" style={{ display: "inline-flex", textDecoration: "none", flex: 1 }}>
             <Wordmark variant="bar" inverse />
           </Link>
-          <StudentNav unread={unread} />
+          <NavLinks label="Student" items={items} unread={unread} />
           {/* The chip is the identity AND the door to Account (SPEC §15.7 #24). */}
           <Link href="/app/account" aria-label="Account" className="lmn-nav-who">
             <Avatar size="sm" tone="inverse" initials={initials(user.name)} />

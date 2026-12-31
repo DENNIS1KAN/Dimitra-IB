@@ -4,6 +4,7 @@ import { Icon, ProgressBar } from "@/components/rts/core";
 import { BackLink, NoteCard, ResumeCard } from "@/components/rts/learning";
 import { getSessionUser } from "@/lib/auth";
 import { formatDay, formatUnlock } from "@/lib/format";
+import { guideHref } from "@/lib/guides";
 import { studentCourseDetail, type CourseWeekRow } from "@/lib/queries";
 
 // /app/courses/[id] (SPEC §15.7 #24, rebuilt per #27): resume first. The
@@ -18,6 +19,7 @@ export default async function StudentCoursePage({ params }: { params: Promise<{ 
   const detail = await studentCourseDetail(id, user);
   if (!detail) notFound();
   const { cohort, rows, note, resume, completedCount, releasedCount } = detail;
+  const guide = guideHref(cohort.subject);
 
   type Kind = "done" | "now" | "locked";
   const kindOf = (r: CourseWeekRow): Kind =>
@@ -92,7 +94,7 @@ export default async function StudentCoursePage({ params }: { params: Promise<{ 
   return (
     <main style={{ maxWidth: 860, margin: "0 auto", width: "100%" }}>
       <div style={{ padding: "16px 16px 32px", display: "flex", flexDirection: "column", gap: 14 }}>
-        <BackLink href="/app" label="My courses" />
+        <BackLink href="/app/courses" label="Weekly lessons" />
         <div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
             <h1
@@ -133,6 +135,18 @@ export default async function StudentCoursePage({ params }: { params: Promise<{ 
         )}
 
         {note && <NoteCard note={note.text} date={formatDay(note.date)} />}
+
+        {/* SPEC §15.7 #28. A plain <a>: the guide is its own document, not a
+            route the client router can render. */}
+        {guide && (
+          <a href={guide} className="lmn-note" style={{ textDecoration: "none", alignItems: "center" }}>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <h2>Study guide</h2>
+              <p>Theory, things to try, exercises and a test for every unit.</p>
+            </span>
+            <span style={{ fontWeight: 700, fontSize: 14, color: "var(--action-primary)" }}>Open</span>
+          </a>
+        )}
 
         {rows.length > 0 ? (
           <div

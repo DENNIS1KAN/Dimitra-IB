@@ -11,6 +11,7 @@ import { adminCourse } from "@/lib/admin-queries";
 import { requireAdmin } from "@/lib/admin";
 import { completenessLabel } from "@/lib/content";
 import { formatDay } from "@/lib/format";
+import { guideHref } from "@/lib/guides";
 import { toDayText } from "@/lib/tz";
 import {
   addEnrollment,
@@ -56,6 +57,7 @@ export default async function AdminCoursePage({
   const tab: Tab = (TABS as readonly string[]).includes(sp.tab ?? "") ? (sp.tab as Tab) : "modules";
   const { cohort, activeCount, requestedCount, addable, nextWeekNumber } = course;
   const here = `/admin/courses/${cohort.id}`;
+  const guide = guideHref(cohort.subject);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -83,6 +85,11 @@ export default async function AdminCoursePage({
           </Badge>
         )}
         {cohort.isListed && <Badge tone="neutral">Listed</Badge>}
+        {guide && (
+          <a href={guide} style={{ marginLeft: "auto", fontSize: 14, fontWeight: 700 }}>
+            Open the study guide
+          </a>
+        )}
       </div>
 
       <nav
@@ -622,6 +629,7 @@ function DetailsTab({ course }: { course: CourseData }) {
         <label className="lmn-field" style={{ width: 110 }}>
           <span className="lmn-field-label">Level</span>
           <select className="lmn-input" name="level" defaultValue={cohort.level}>
+            <option value="IGCSE">IGCSE</option>
             <option value="HL">HL</option>
             <option value="SL">SL</option>
           </select>

@@ -1,11 +1,13 @@
 import localFont from "next/font/local";
 import type { Metadata, Viewport } from "next";
-import { BRAND_NAME, TUTOR_NAME } from "@/lib/brand";
+import { BRAND_NAME, BRAND_SCOPE, TUTOR_NAME } from "@/lib/brand";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: `${BRAND_NAME}: private IB tutoring with ${TUTOR_NAME}`,
-  description: `Weekly modules, gated practice, and clinics for ${TUTOR_NAME}'s IB Chemistry students. Access by invitation.`,
+  title: `${BRAND_NAME}: ${BRAND_SCOPE} with ${TUTOR_NAME}`,
+  description: `${BRAND_SCOPE}: theory, interactive figures, exercises and tests for ${TUTOR_NAME}'s own students. Access by invitation.`,
+  // Private until launch (SPEC §15.7 #29): keep it out of search engines.
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {

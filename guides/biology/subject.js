@@ -1,0 +1,2 @@
+RTS.subject({slug:'biology',title:'Biology',level:'IGCSE',lead:'Five units, from a single cell to a whole ecosystem.<br><br>Every topic has theory in plain words, something to play with, and practice that tells you what went wrong.',
+foot:'Road to Success by Anglou Dimitra. Written for Edexcel IGCSE Biology (4BI1), points 1.1 to 5.20. Draft, not yet checked by Dimitra. Numbers in the exercises are made up for practice unless a source value is given.'});

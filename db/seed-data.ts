@@ -17,6 +17,7 @@ import {
   materials,
   modules,
   sessions,
+  guideProgress,
   submissions,
   users,
 } from "./schema";
@@ -77,13 +78,35 @@ export async function runSeed(db: Db) {
   console.log("[seed] users…");
   // Shared dev password for every seeded account: "success123".
   const devPassword = () => hashPassword("success123");
-  await db.insert(users).values({
-    role: "admin",
-    name: TUTOR_NAME,
-    username: "dimitra",
-    passwordHash: devPassword(),
-    email: "dimitra@example.com",
-  });
+  await db.insert(users).values([
+    {
+      role: "admin",
+      name: TUTOR_NAME,
+      username: "dimitra",
+      passwordHash: devPassword(),
+      email: "dimitra@example.com",
+    },
+    {
+      role: "admin",
+      name: "Dimosthenis",
+      username: "dimosthenis",
+      passwordHash: devPassword(),
+      email: "dimosthenis@example.com",
+    },
+  ]);
+  // Maria is what most students will be (SPEC §15.7 #29): the study guides and
+  // no weekly course, so her bar has two items.
+  const [maria] = await db
+    .insert(users)
+    .values({
+      role: "student",
+      name: "Maria Lekka",
+      username: "maria",
+      passwordHash: devPassword(),
+      email: "maria@example.com",
+      lastSeenAt: new Date(monday + DAY),
+    })
+    .returning();
   const [nikos] = await db
     .insert(users)
     .values({
@@ -124,6 +147,30 @@ export async function runSeed(db: Db) {
     { studentId: eleni.id, cohortId: chem.id, status: "active", requestedAt: joined, decidedAt: joined },
     { studentId: eleni.id, cohortId: other.id, status: "active", requestedAt: joined, decidedAt: joined }, // two courses
     { studentId: petros.id, cohortId: chem.id, status: "active", requestedAt: joined, decidedAt: joined },
+  ]);
+
+  console.log("[seed] study guide progress…");
+  // done("1a", 5) marks the first five exercises of topic 1a as solved.
+  const done = (topic: string, n: number) =>
+    Object.fromEntries(Array.from({ length: n }, (_, i) => [`${topic}p${i}`, 1]));
+  await db.insert(guideProgress).values([
+    {
+      userId: maria.id,
+      subject: "chemistry",
+      data: {
+        ...done("1a", 7), ...done("1b", 7), ...done("1c", 7), ...done("1d", 6), ...done("1e", 6), ...done("1f", 3),
+        x1ep3: 2, x1ep5: 1, x1fp2: 1, test: { k: 13, n: 18, best: 13, tries: 1, weak: ["1e", "1i"] },
+        w1: ["Diffusion", "Solvent", "Solute", "Element", "Compound", "Mixture"], last: "1f",
+      },
+      updatedAt: new Date(monday + DAY),
+    },
+    {
+      userId: maria.id,
+      subject: "biology",
+      data: { ...done("1a", 6), ...done("1b", 6), ...done("2a", 4), x2ap3: 1, test: { k: 8, n: 8, best: 8, tries: 2 }, last: "2a" },
+      updatedAt: new Date(monday),
+    },
+    { userId: nikos.id, subject: "chemistry", data: { ...done("1a", 4), x1ap2: 1, last: "1a" }, updatedAt: new Date(monday - 2 * DAY) },
   ]);
   void maths; // listed, no modules, nobody enrolled — the catalog's "Ask to join" card
 
