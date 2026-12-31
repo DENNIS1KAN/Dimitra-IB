@@ -10,7 +10,16 @@ export const BRAND_MONOGRAM = "RTS";
 export const TUTOR_NAME = "Anglou Dimitra";
 export const BRAND_BYLINE = `by ${TUTOR_NAME}`;
 
-/** The footer line: "Road to Success · IB {subject} with Anglou Dimitra". */
-export function brandFooterLine(subject = "Chemistry"): string {
-  return `${BRAND_NAME} · IB ${subject} with ${TUTOR_NAME}`;
+/** What is taught, as plain text. */
+export const BRAND_SCOPE = "IGCSE Chemistry and Biology";
+
+/**
+ * The address parents write to. Null until Dimitra gives one (LAUNCH.md): the
+ * landing page then shows no contact button instead of a placeholder.
+ */
+export const CONTACT_EMAIL: string | null = null;
+
+/** The footer line: "Road to Success, IGCSE Chemistry and Biology with Anglou Dimitra". */
+export function brandFooterLine(scope = BRAND_SCOPE): string {
+  return `${BRAND_NAME}, ${scope} with ${TUTOR_NAME}`;
 }

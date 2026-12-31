@@ -11,10 +11,13 @@ const nextConfig: NextConfig = {
   // here. Delete both lines the day a page does use next/image.
   images: { unoptimized: true },
   outputFileTracingExcludes: { "*": ["node_modules/@img/**", "node_modules/sharp/**"] },
-  // The study guides (SPEC §15.7 #28) are read from disk by name at request
-  // time, so tracing cannot see them: name them for the standalone build.
+  // The study guides (SPEC §15.7 #28, #29) are read from disk by name at
+  // request time, so tracing cannot see them: name them for the standalone
+  // build. The pages that list units and progress read them too.
   outputFileTracingIncludes: {
     "/app/guide/*/*": ["./guides/**/*", "./assets/fonts/plus-jakarta-sans/*.woff2"],
+    "/app": ["./guides/**/*.js"],
+    "/admin": ["./guides/**/*.js"],
   },
   // PGlite (embedded dev database) loads its WASM from node_modules at
   // runtime; bundling it breaks that resolution.
