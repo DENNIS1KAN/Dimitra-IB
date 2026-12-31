@@ -1,5 +1,5 @@
 /* Unit 2 figures: inorganic chemistry. */
-{const{W,el,$}=RTS,{btns,loop,fit,step,still}=RTS.h,live=(p={})=>{const e=el('div',p);e.setAttribute('aria-live','polite');return e},H=(h,t,p)=>{h.className='w';h.append(el('h3',{textContent:t}),el('p',{innerHTML:p}))};
+{const{W,el,$}=RTS,{btns,loop,fit,step,still,live,H}=RTS.h;
 /* 2a: a piece of metal on water */
 W.alkali=h=>{H(h,'Drop it on the water','Four pieces of the same size. Watch how fast each one moves and how long it lasts.');const M=[['Lithium',26,.055,0,'<b>Lithium.</b> Floats, fizzes steadily and moves slowly. It does not melt.'],['Sodium',70,.13,0,'<b>Sodium.</b> The heat melts it into a silvery ball that darts about and fizzes fast.'],['Potassium',125,.24,'#c79bff','<b>Potassium.</b> Melts at once, and the hydrogen catches fire. Potassium makes the flame lilac. It often ends with a small pop.'],['Rubidium',190,.6,'#ff8a5c','<b>Rubidium.</b> Not done in school, but the trend tells you what to expect: it sinks and explodes at once.']];const cv=el('canvas',{role:'img'}),BW=640,BH=300,t=live({style:'margin:14px 0 0;min-height:3.4em'});cv.setAttribute('aria-label','Metal reacting on water, seen from above');let i=0,p,tr=[],r,a;
  const go=k=>{i=k;p=[BW/2,BH/2];r=k==3?16:18;a=Math.random()*6.3;tr=[];t.innerHTML=M[k][4];if(still){t.innerHTML+=' <span>(Animation is off on this device.)</span>';draw()}};
