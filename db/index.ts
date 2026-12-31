@@ -84,9 +84,10 @@ function acquirePgliteLock(dataDir: string): void {
 }
 
 function createDriver(): DbDriver {
-  const url = process.env.DATABASE_URL;
+  // Netlify sets NETLIFY_DB_URL itself (SPEC §15.7 #30); DATABASE_URL wins.
+  const url = process.env.DATABASE_URL || process.env.NETLIFY_DB_URL;
   if (url) {
-    const sql = globalForDb.__rtsSql ?? postgres(url, { max: 10 });
+    const sql = globalForDb.__rtsSql ?? postgres(url, { max: 10, idle_timeout: 20 });
     if (process.env.NODE_ENV !== "production") globalForDb.__rtsSql = sql;
     return { kind: "postgres", db: drizzlePostgres(sql, { schema }) };
   }

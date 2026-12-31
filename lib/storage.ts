@@ -5,10 +5,9 @@ import { mkdir, readFile, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 
-// File storage behind one interface (SPEC §9). Since SPEC §15.7 #25 there is
-// one implementation: the server's own disk under ./storage, served to
-// signed-in students through /api/materials. The interface stays because it is
-// the seam a future object store would slot into without touching callers.
+// File storage behind one interface (SPEC §9), served to signed-in students
+// through /api/materials. On our own server it is the disk under ./storage
+// (SPEC §15.7 #25); on Netlify it is Netlify Blobs (#30).
 
 export interface FileStorage {
   /** Persist bytes under a key. */
@@ -60,7 +59,42 @@ class LocalStorage implements FileStorage {
   }
 }
 
-export const storage: FileStorage = new LocalStorage();
+/**
+ * Netlify Blobs (SPEC §15.7 #30): a Netlify function has no disk that lasts.
+ * Meant for PDFs and photos. Blobs has no range reads, so a slice costs the
+ * whole object, and a request body stops at about 4.5 MB: on Netlify a video
+ * is a pasted link.
+ */
+class BlobStorage implements FileStorage {
+  private async store() {
+    const { getStore } = await import("@netlify/blobs");
+    return getStore({ name: "files", consistency: "strong" });
+  }
+  async put(key: string, data: Buffer) {
+    await (await this.store()).set(key, new Uint8Array(data).buffer, { metadata: { size: data.length } });
+  }
+  async get(key: string) {
+    const body = await (await this.store()).get(key, { type: "arrayBuffer" });
+    if (!body) throw new Error(`no such object: ${key}`);
+    return Buffer.from(body);
+  }
+  async size(key: string) {
+    const found = await (await this.store()).getMetadata(key);
+    if (!found) throw new Error(`no such object: ${key}`);
+    return Number(found.metadata.size);
+  }
+  async getRange(key: string, start: number, end: number) {
+    const body = await this.get(key);
+    return new Blob([new Uint8Array(body.subarray(start, end + 1))]).stream();
+  }
+  async delete(key: string) {
+    await (await this.store()).delete(key);
+  }
+}
+
+// RTS_FILES is fixed at build time by next.config.ts.
+export const storage: FileStorage =
+  process.env.RTS_FILES === "netlify" ? new BlobStorage() : new LocalStorage();
 
 export const storageKeyFor = (moduleId: string, filename: string) => {
   const stem = createHash("sha1").update(`${moduleId}:${filename}:${Date.now()}`).digest("hex").slice(0, 12);

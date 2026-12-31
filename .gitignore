@@ -28,3 +28,6 @@ npm-debug.log*
 # top-level pins in package.json stand in — npm install regenerates it
 package-lock.json
 pgdata-lite/
+
+# Netlify CLI link and build output
+.netlify/

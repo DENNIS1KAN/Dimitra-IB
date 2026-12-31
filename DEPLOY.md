@@ -7,6 +7,10 @@ and pointing a real domain at it, which is what the first two sections are.
 Read a section before you start it. Where a step can destroy something, it
 says so before the command, not after.
 
+> **Two ways to host it.** The site for the review runs on [Netlify](#netlify) (SPEC §15.7 #30).
+> Everything else on this page is the EU server, which is still the plan before
+> real students unless the Netlify project moves to Frankfurt.
+
 **Contents:** [What runs](#what-runs) · [Server prep](#1-server-prep-hetzner-example) ·
 [DNS](#2-dns) · [First deploy](#3-first-deploy) · [Updates](#4-updating) ·
 [Backups](#5-backups) · [Restore rehearsal](#6-restore-rehearsal) ·
@@ -346,3 +350,40 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 Note that this rolls back **code, not the database**. A release that added a
 migration cannot be undone this way; that is what section 6 is for.
+
+---
+
+## Netlify
+
+No server to look after. Netlify builds the repo, makes the Postgres database and applies the
+migrations by itself, just before a deploy goes live. A failed migration stops the deploy and the
+old site stays up.
+
+**Settings of the project** (Project configuration, Environment variables):
+
+| Name | Value |
+|---|---|
+| `FIRST_TUTORS` | the first tutor accounts, one per line or separated by `;`: `username\|Full Name\|email\|hash` |
+| `APP_TIMEZONE` | `Europe/Athens` |
+
+Make each hash with `printf '%s' 'the-password' | node scripts/hash-password.mjs`. The setting only
+acts while the database has no tutor, on the first sign-in. After that, passwords are changed in the
+app: Settings, Your password. A changed setting needs a new deploy.
+
+**Deploying:** connect the GitHub repo in Netlify and every push to the production branch goes live,
+or run `npx netlify deploy --build --prod` from a linked checkout.
+
+**A new migration:** `npm run db:generate` writes it in `db/migrations` and copies it to
+`netlify/database/migrations`. Commit both. Never edit one that has been deployed.
+
+**Limits to know**
+
+- The free plan has 300 credits a month: 15 per production deploy, 10 per hour the database is
+  awake (it sleeps after 5 idle minutes). When they run out the site pauses until the next month.
+- The free plan runs in Ohio, USA. Choosing Frankfurt needs a paid plan, and the database must be
+  created again there. See SPEC §15.7 #30 before adding students.
+- New projects are private: only the Netlify account that owns them can open the site. The free plan
+  cannot invite others or set a password. Project configuration, General, Visitor access, Project
+  visibility, Public opens it; the app's own login still guards everything except the landing page.
+- Uploads stop at about 4.5 MB. Paste a link for videos.
+- Backups on the free plan go back one day. The nightly archive in section 5 does not run here.

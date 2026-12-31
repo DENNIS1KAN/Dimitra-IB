@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "db:generate": "drizzle-kit generate",
+    "db:generate": "drizzle-kit generate && node scripts/sync-netlify-migrations.mjs",
     "db:migrate": "tsx scripts/ensure-dev-db.ts --migrate-only",
     "db:seed": "tsx scripts/ensure-dev-db.ts --seed",
     "test": "vitest run",
@@ -19,6 +19,8 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "0.5.5",
+    "@netlify/blobs": "11.1.15",
+    "@netlify/database": "2.0.6",
     "@pdf-lib/fontkit": "1.1.1",
     "clsx": "2.1.1",
     "drizzle-orm": "0.45.2",

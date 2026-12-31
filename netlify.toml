@@ -1,0 +1,15 @@
+# Netlify hosting (DEPLOY.md, "Netlify"; SPEC §15.7 #30). Netlify makes the
+# database because @netlify/database is in package.json.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
+
+# Named on purpose: a project made through the API does not get the adapter by
+# itself, and without it the deploy "succeeds" with no server behind the pages.
+# No version, so Netlify keeps it current.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

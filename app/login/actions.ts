@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { createSession } from "@/lib/auth";
+import { ensureFirstTutors } from "@/lib/first-tutors";
 import { isLockedOut, nextLockoutState } from "@/lib/lockout";
 import { DUMMY_HASH, verifyPassword } from "@/lib/password";
 
@@ -16,6 +17,9 @@ export async function signIn(formData: FormData) {
   if (!username || !password) redirect("/login?error=credentials");
 
   const now = new Date();
+  // Only acts on a database with no tutor yet (lib/first-tutors.ts). It runs
+  // before the lookup, for every username alike, so timing tells nothing.
+  await ensureFirstTutors();
   const [user] = await db.select().from(users).where(eq(users.username, username));
   const locked = user ? isLockedOut(user.lockedUntil, now) : false;
   // The scrypt verify always runs (dummy hash for unknown users, and even
