@@ -1,0 +1,2 @@
+RTS.subject({slug:'chemistry',title:'Chemistry',level:'IGCSE',lead:'Four units, from what an atom is to how plastics are made.<br><br>Every topic has theory in plain words, something to play with, and practice that tells you what went wrong.',
+foot:'Road to Success by Anglou Dimitra. Written for Edexcel IGCSE Chemistry (4CH1), points 1.1 to 4.50. Draft, not yet checked by Dimitra. Numbers in the exercises are made up for practice unless a source value is given.'});
