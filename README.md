@@ -180,7 +180,10 @@ else to install.
 
 ## Production notes
 
-**The runbook is [DEPLOY.md](DEPLOY.md)**: server prep, DNS, first deploy, the
+**Netlify** hosts the review site: `netlify.toml`, and
+[DEPLOY.md, "Netlify"](DEPLOY.md#netlify) (SPEC §15.7 #30).
+
+**The runbook for our own EU server is [DEPLOY.md](DEPLOY.md)** too: server prep, DNS, first deploy, the
 update procedure, the backup cron line and the restore rehearsal. The
 machinery it drives lives in `Dockerfile`, `docker-compose.prod.yml`,
 `Caddyfile` and `scripts/{backup,restore,create-admin,migrate,check-env}`.

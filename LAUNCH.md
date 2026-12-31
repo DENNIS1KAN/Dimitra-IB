@@ -11,7 +11,8 @@ What stands between the repository at HEAD and real students. Split by owner; ea
 - [ ] Dimitra reads each unit and records her corrections (voice notes are fine; quote the exercise label, such as "2d, exercise 4"). Chemistry 4 units, Biology 5 units.
 - [ ] The corrections go into `guides/<subject>/unit-N.js`, then the "draft" wording comes off.
 - [ ] Both walk the student side on a phone and the tutor side on a laptop.
-- [ ] On the live server create two tutor accounts (`scripts/create-admin.mjs`, DEPLOY.md), never the demo ones.
+- [ ] The review site is on Netlify (DEPLOY.md, "Netlify"). Both tutors change their first password in Settings.
+- [ ] **Before the first student: EU hosting.** The free Netlify plan stores data in the USA. Pay for Frankfurt or use the EU server (SPEC §15.7 #30).
 
 ## Developer
 
