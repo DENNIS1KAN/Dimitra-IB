@@ -6,6 +6,7 @@ import { Avatar, Badge, Button, IconButton, ProgressBar } from "@/components/rts
 import { Input } from "@/components/rts/forms";
 import { requireAdmin } from "@/lib/admin";
 import { formatDay, initials } from "@/lib/format";
+import { progressByUser, type SubjectProgress } from "@/lib/guide-progress";
 import { isUuid } from "@/lib/validate";
 import {
   addEnrollment,
@@ -66,18 +67,7 @@ export default async function AdminStudents({
       released: released.length,
     };
   };
-  const overall = (studentId: string) => {
-    const list = (byStudent.get(studentId) ?? []).filter(
-      ({ enrollment }) => enrollment.status === "active" || enrollment.status === "paused",
-    );
-    return list.reduce(
-      (acc, { enrollment }) => {
-        const c = completion(studentId, enrollment.cohortId);
-        return { done: acc.done + c.done, released: acc.released + c.released };
-      },
-      { done: 0, released: 0 },
-    );
-  };
+  const guides = await progressByUser();
   const subCount = (studentId: string) => allSubs.filter((s) => s.studentId === studentId).length;
 
   const openStudent = open && isUuid(open) ? students.find((s) => s.id === open) : undefined;
@@ -126,8 +116,12 @@ export default async function AdminStudents({
               .map(({ enrollment, cohortName }) =>
                 enrollment.status === "paused" ? `${cohortName} (paused)` : cohortName,
               )
-              .join(" · ") || "No courses";
-          const o = overall(s.id);
+              .join(" · ") || "Study guides";
+          const mine = guides.get(s.id) ?? [];
+          const o = {
+            done: mine.reduce((n, p) => n + p.done, 0),
+            total: mine.reduce((n, p) => n + p.total, 0),
+          };
           return (
             <Link
               key={s.id}
@@ -160,9 +154,9 @@ export default async function AdminStudents({
               )}
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                 <span style={{ fontSize: 12, color: "var(--text-tertiary)", whiteSpace: "nowrap" }}>
-                  {o.done} of {o.released}
+                  {o.done ? `${o.done} exercises` : "Not started"}
                 </span>
-                <ProgressBar value={o.done} total={o.released || 1} style={{ width: 72 }} />
+                <ProgressBar value={o.done} total={o.total || 1} style={{ width: 72 }} />
               </span>
               <span style={{ fontSize: 12.5, color: "var(--text-tertiary)", whiteSpace: "nowrap" }}>
                 {s.lastSeenAt ? formatDay(s.lastSeenAt) : "never"}
@@ -241,6 +235,7 @@ export default async function AdminStudents({
                 student={openStudent}
                 list={byStudent.get(openStudent.id) ?? []}
                 completion={completion}
+                guides={guides.get(openStudent.id) ?? []}
                 subCount={subCount(openStudent.id)}
                 allCohorts={allCohorts}
                 tone={tone}
@@ -288,6 +283,7 @@ function StudentDrawerBody({
   student,
   list,
   completion,
+  guides,
   subCount,
   allCohorts,
   tone,
@@ -295,6 +291,7 @@ function StudentDrawerBody({
   student: typeof users.$inferSelect;
   list: { enrollment: Enrollment; cohortName: string }[];
   completion: (studentId: string, cohortId: string) => { done: number; released: number };
+  guides: SubjectProgress[];
   subCount: number;
   allCohorts: (typeof cohorts.$inferSelect)[];
   tone: (status: Enrollment["status"]) => "done" | "new" | "locked";
@@ -322,7 +319,26 @@ function StudentDrawerBody({
       </div>
 
       <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {sectionTitle("Courses")}
+        {sectionTitle("Study guides")}
+        {guides.length === 0 && (
+          <p style={{ margin: 0, fontSize: 13, color: "var(--text-tertiary)" }}>Not started yet.</p>
+        )}
+        {guides.map((g) => (
+          <div key={g.subject.slug} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14 }}>
+            <b style={{ flex: 1 }}>{g.subject.title}</b>
+            <span style={{ fontSize: 12.5, color: "var(--text-tertiary)" }}>
+              {g.done} of {g.total}
+            </span>
+            <ProgressBar value={g.done} total={g.total} style={{ width: 90 }} />
+          </div>
+        ))}
+        <Link href={`/admin/guides/${student.id}`} style={{ fontWeight: 700, fontSize: 13.5 }}>
+          See every topic
+        </Link>
+      </section>
+
+      <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {sectionTitle("Weekly courses")}
         {list.map(({ enrollment, cohortName }) => {
           const c = completion(student.id, enrollment.cohortId);
           return (
@@ -393,7 +409,7 @@ function StudentDrawerBody({
           );
         })}
         {list.length === 0 && (
-          <p style={{ margin: 0, fontSize: 13, color: "var(--text-tertiary)" }}>No courses yet.</p>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--text-tertiary)" }}>None. The study guides are open without one.</p>
         )}
         <form action={addEnrollment} style={{ display: "flex", gap: 6 }}>
           <input type="hidden" name="studentId" value={student.id} />
@@ -472,11 +488,9 @@ function CreateForm({ allCohorts }: { allCohorts: (typeof cohorts.$inferSelect)[
       />
       <Input label="Email (contact only)" name="email" type="email" required placeholder="student@school.gr" />
       <label className="lmn-field">
-        <span className="lmn-field-label">First course (an active enrollment)</span>
-        <select className="lmn-input" name="cohortId" required defaultValue="">
-          <option value="" disabled>
-            Pick a cohort
-          </option>
+        <span className="lmn-field-label">Weekly course (optional)</span>
+        <select className="lmn-input" name="cohortId" defaultValue="">
+          <option value="">None, study guides only</option>
           {allCohorts.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}

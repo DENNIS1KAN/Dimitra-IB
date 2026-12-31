@@ -13,7 +13,7 @@ WORKDIR /app
 # package-lock.json is not committed (see .gitignore: it is too large for this
 # repo's push path), so a clone installs from package.json. When a lockfile is
 # present, use it.
-COPY package.json package-lock.json* ./
+COPY package.json package-lock.json* .npmrc ./
 RUN if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
 
 # ------------------------------------------------------------- builder

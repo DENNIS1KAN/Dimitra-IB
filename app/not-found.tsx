@@ -28,7 +28,7 @@ export default function NotFound() {
         </p>
       </div>
       <Button variant="dark" href="/app">
-        Back to your modules
+        Back to the start
       </Button>
     </main>
   );
